@@ -1,0 +1,289 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║                    SIMPLE FLOW: ACCELEROMETER → ML PREDICTION                 ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  STEP 1: COLLECT DATA FROM ACCELEROMETER                                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+    🏗️  Structure (Bridge/Beam/Building)
+         │
+         │ Attach 4+ accelerometers
+         │
+         ▼
+    📡  Accelerometers measuring vibrations
+         │
+         │ Excite structure (hammer hit or shaker)
+         │
+         ▼
+    ⏱️  Record for 5-10 seconds at 1000 Hz
+         │
+         │ Export data
+         │
+         ▼
+    💾  Save as CSV file
+         
+         Format:
+         sensor1, sensor2, sensor3, sensor4
+         0.0234, -0.0156, 0.0089, -0.0123
+         0.0456, -0.0289, 0.0167, -0.0234
+         ...
+
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  STEP 2: COLLECT THREE STATES                                                ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+    Test 1: ORIGINAL (Healthy Structure)
+    ┌─────────────────────────────────┐
+    │ • Structure in good condition   │
+    │ • No damage                     │
+    │ • Record vibration              │
+    │ • Save: original.csv            │
+    └────────────┬────────────────────┘
+                 │
+                 ▼
+    Test 2: DAMAGED (Introduce Damage)
+    ┌─────────────────────────────────┐
+    │ • Create damage (crack, etc)    │
+    │ • SAME sensor positions         │
+    │ • SAME excitation method        │
+    │ • Record vibration              │
+    │ • Save: damaged.csv             │
+    └────────────┬────────────────────┘
+                 │
+                 ▼
+    Test 3: REPAIRED (After Repair)
+    ┌─────────────────────────────────┐
+    │ • Apply repair method           │
+    │ • SAME sensor positions         │
+    │ • SAME excitation method        │
+    │ • Record vibration              │
+    │ • Save: repaired.csv            │
+    └─────────────────────────────────┘
+
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  STEP 3: VALIDATE DATA QUALITY                                               ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+    Run validation script:
+    
+    $ cd ml123
+    $ python3 validate_data.py \
+        --original /path/to/original.csv \
+        --damaged /path/to/damaged.csv \
+        --repaired /path/to/repaired.csv
+    
+    Checks:
+    ✓ No missing values (NaN)
+    ✓ No infinite values
+    ✓ Sufficient duration (≥5 seconds)
+    ✓ Good signal quality (SNR ≥10 dB)
+    ✓ Consistent sensors across states
+    ✓ No broken/constant sensors
+    
+    Output:
+    ✓ ALL FILES ARE VALID AND READY FOR ML!
+
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  STEP 4a: TRAINING (First Time - Multiple Structures)                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+    If you have collected data from multiple structures (3-10+):
+    
+    Organize data:
+    ml123/data/
+    ├── structure_01/
+    │   ├── original.csv
+    │   ├── damaged.csv
+    │   └── repaired.csv
+    ├── structure_02/
+    │   └── ...
+    └── structure_03/
+        └── ...
+    
+    Train models:
+    
+    $ cd ml123
+    $ pip install -r requirements.txt    # First time only
+    $ ./run_ml.sh train
+    
+    What happens:
+    1. ⚙️  Extracts features from each structure
+    2. 🔄 Generates 1000+ augmented samples
+    3. 🧠 Trains Neural Network
+    4. 🌲 Trains Random Forest
+    5. 📊 Trains XGBoost
+    6. 💾 Saves models to: ml123/models/
+    
+    Time: 10-30 minutes (one-time only)
+    
+    Output:
+    models/
+    ├── nn_model_20250127_103045.h5
+    ├── rf_model_20250127_103045.pkl
+    ├── xgb_model_20250127_103045.pkl
+    └── normalization_params.json
+
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  STEP 4b: PREDICTION (New Structure - Using Trained Model)                   ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+    You have a NEW structure to test (not in training data):
+    
+    Collect data:
+    new_structure/
+    ├── original.csv
+    ├── damaged.csv
+    └── repaired.csv
+    
+    Run prediction:
+    
+    $ cd ml123
+    $ ./run_ml.sh predict models/nn_model_20250127_103045.h5 \
+        --original /path/to/new_structure/original.csv \
+        --damaged /path/to/new_structure/damaged.csv \
+        --repaired /path/to/new_structure/repaired.csv
+    
+    OR:
+    
+    $ python3 predict.py \
+        --model models/nn_model_20250127_103045.h5 \
+        --original /path/to/new_structure/original.csv \
+        --damaged /path/to/new_structure/damaged.csv \
+        --repaired /path/to/new_structure/repaired.csv
+    
+    Time: < 1 second (instant!)
+    
+    Output:
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    Prediction Results:
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    Overall Quality Score:      0.8734
+    Frequency Recovery:         0.9123
+    Mode Shape Match:           0.8856
+    Damping Recovery:           0.7899
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    Interpretation: Very Good
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  STEP 5: COMPARE WITH TRADITIONAL METHOD (Optional)                          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+    Compare ML predictions with traditional physics-based approach:
+    
+    $ cd ml123
+    $ ./run_ml.sh compare models/nn_model_20250127_103045.h5 \
+        --original /path/to/original.csv \
+        --damaged /path/to/damaged.csv \
+        --repaired /path/to/repaired.csv
+    
+    What happens:
+    1. Runs traditional python123 analyzer
+    2. Runs ML model
+    3. Compares results side-by-side
+    4. Generates comparison plot
+    
+    Output:
+    ═══════════════════════════════════════════════════════════
+    Metric                    Traditional      ML      Difference
+    ═══════════════════════════════════════════════════════════
+    Overall Score               0.8712        0.8734    +0.0022
+    Frequency Recovery          0.9145        0.9123    -0.0022
+    Mode Shape Match            0.8823        0.8856    +0.0033
+    Damping Recovery            0.7854        0.7899    +0.0045
+    ═══════════════════════════════════════════════════════════
+    
+    + Plot saved to: output/comparison_plot.png
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║                            QUICK REFERENCE                                    ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  SCENARIO 1: First time, have multiple structures (3-10+)                     │
+└───────────────────────────────────────────────────────────────────────────────┘
+
+    cd ml123
+    pip install -r requirements.txt
+    ./run_ml.sh train
+
+
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  SCENARIO 2: Already trained, testing new structure                           │
+└───────────────────────────────────────────────────────────────────────────────┘
+
+    cd ml123
+    ./run_ml.sh predict models/nn_model_*.h5 \
+        --original new_original.csv \
+        --damaged new_damaged.csv \
+        --repaired new_repaired.csv
+
+
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  SCENARIO 3: Check data quality before training/predicting                    │
+└───────────────────────────────────────────────────────────────────────────────┘
+
+    cd ml123
+    python3 validate_data.py \
+        --original original.csv \
+        --damaged damaged.csv \
+        --repaired repaired.csv
+
+
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  SCENARIO 4: Compare ML vs Traditional approach                               │
+└───────────────────────────────────────────────────────────────────────────────┘
+
+    cd ml123
+    ./run_ml.sh compare models/nn_model_*.h5
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║                         KEY POINTS TO REMEMBER                                ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+✓ CONSISTENCY IS CRITICAL
+  • Same sensor positions for all 3 states
+  • Same sampling rate (e.g., 1000 Hz)
+  • Same excitation method (hammer or shaker)
+  
+✓ DATA QUALITY MATTERS
+  • Record 5-10 seconds minimum
+  • Check for NaN/infinite values
+  • Ensure good signal-to-noise ratio
+  
+✓ TRAINING VS PREDICTION
+  • Training: One-time, needs multiple structures (10-30 min)
+  • Prediction: Instant, uses trained model (< 1 second)
+  
+✓ MODEL SELECTION
+  • Neural Network: Best accuracy
+  • Random Forest: Most interpretable
+  • XGBoost: Production-ready balance
+  
+✓ MORE DATA = BETTER MODEL
+  • Minimum: 3-5 structures (with augmentation)
+  • Good: 10-20 structures
+  • Excellent: 50+ structures
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║  BOTTOM LINE: Train once on multiple structures, then instantly predict       ║
+║               on new structures forever!                                      ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
